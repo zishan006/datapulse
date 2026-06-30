@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Resume Builder</title>
+<style>
+body {
+  font-family: Arial;
+  margin: 20px;
+}
+
+input {
+  padding: 4px;
+  margin-top: 5px;
+}
+
+button {
+  margin-top: 10px;
+  padding: 5px 10px;
+}
+
+#previewBox {
+  border: 1px solid black;
+  padding: 10px;
+  margin-top: 20px;
+  width: 400px;
+}
+</style>
+</head>
+<body>
+
+<h2>Dynamic Resume Builder</h2>
+
+<label>Name:</label><br>
+<input type="text" id="nameInput"><br>
+
+<label>Email:</label><br>
+<input type="text" id="emailInput"><br>
+
+<h3>Experience</h3>
+<input type="text" id="exp0"><br>
+<input type="text" id="exp1"><br>
+<input type="text" id="exp2"><br>
+
+<h3>Skills</h3>
+<input type="text" id="skill0"><br>
+<input type="text" id="skill1"><br>
+<input type="text" id="skill2"><br>
+<input type="text" id="skill3"><br>
+<input type="text" id="skill4"><br>
+
+<br>
+<p id="errorMsg" style="color:red;"></p>
+
+<button onclick="saveResume()" style="background-color: blue; color: white;">Save Resume</button>
+<button onclick="clearResume()" style="background-color: red; color: white;">Clear</button>
+
+<div id="previewBox">
+  <h3>Preview</h3>
+  <p id="previewContent">Nothing here yet.</p>
+</div>
+
+<script>
+function updatePreview() {
+  var name = document.getElementById("nameInput").value;
+  var email = document.getElementById("emailInput").value;
+
+  var output = "";
+  output += "<b>" + name + "</b><br>";
+  output += email + "<br>";
+
+  output += "<br>Experience:<br>";
+  for (var i = 0; i < 3; i++) {
+    var val = document.getElementById("exp" + i).value;
+    if (val != "") {
+      output += val + "<br>";
+    }
+  }
+
+  output += "<br>Skills:<br>";
+  for (var j = 0; j < 5; j++) {
+    var val2 = document.getElementById("skill" + j).value;
+    if (val2 != "") {
+      output += val2 + ", ";
+    }
+  }
+
+  document.getElementById("previewContent").innerHTML = output;
+}
+
+document.getElementById("nameInput").addEventListener("keyup", updatePreview);
+document.getElementById("emailInput").addEventListener("keyup", updatePreview);
+
+for (var i = 0; i < 3; i++) {
+  document.getElementById("exp" + i).addEventListener("keyup", updatePreview);
+}
+
+for (var j = 0; j < 5; j++) {
+  document.getElementById("skill" + j).addEventListener("keyup", updatePreview);
+}
+
+function validateForm() {
+  var name = document.getElementById("nameInput").value;
+  var email = document.getElementById("emailInput").value;
+
+  if (name == "" || email == "") {
+    document.getElementById("errorMsg").innerHTML = "Please fill name and email.";
+    return false;
+  }
+
+  document.getElementById("errorMsg").innerHTML = "";
+  return true;
+}
+
+function saveResume() {
+  if (!validateForm()) {
+    return;
+  }
+
+  var data = {
+    name: document.getElementById("nameInput").value,
+    email: document.getElementById("emailInput").value,
+    experienceList: [],
+    skillList: []
+  };
+
+  for (var i = 0; i < 3; i++) {
+    data.experienceList.push(document.getElementById("exp" + i).value);
+  }
+
+  for (var j = 0; j < 5; j++) {
+    data.skillList.push(document.getElementById("skill" + j).value);
+  }
+
+  localStorage.setItem("myResumeData", JSON.stringify(data));
+  alert("Resume saved!");
+}
+
+function clearResume() {
+  localStorage.removeItem("myResumeData");
+  document.getElementById("nameInput").value = "";
+  document.getElementById("emailInput").value = "";
+
+  for (var i = 0; i < 3; i++) {
+    document.getElementById("exp" + i).value = "";
+  }
+
+  for (var j = 0; j < 5; j++) {
+    document.getElementById("skill" + j).value = "";
+  }
+
+  updatePreview();
+}
+
+function loadResume() {
+  var saved = localStorage.getItem("myResumeData");
+  if (saved == null) {
+    return;
+  }
+
+  var data = JSON.parse(saved);
+
+  document.getElementById("nameInput").value = data.name;
+  document.getElementById("emailInput").value = data.email;
+
+  for (var i = 0; i < 3; i++) {
+    document.getElementById("exp" + i).value = data.experienceList[i];
+  }
+
+  for (var j = 0; j < 5; j++) {
+    document.getElementById("skill" + j).value = data.skillList[j];
+  }
+
+  updatePreview();
+}
+
+loadResume();
+</script>
+
+</body>
+</html>

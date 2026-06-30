@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dynamic Resume Builder</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f6f8;
+    margin: 0;
+    padding: 20px;
+    color: #222;
+  }
+  h1 { text-align: center; }
+  .container {
+    display: flex;
+    gap: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+    flex-wrap: wrap;
+  }
+  .form-panel, .preview-panel {
+    background: #fff;
+    border-radius: 8px;
+    padding: 20px;
+    flex: 1;
+    min-width: 320px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+  label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; }
+  input, textarea {
+    width: 100%;
+    padding: 8px;
+    margin-top: 4px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  .error {
+    border-color: #e53935 !important;
+  }
+  .error-msg {
+    color: #e53935;
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .entry-block {
+    border: 1px dashed #bbb;
+    padding: 10px;
+    border-radius: 6px;
+    margin-top: 10px;
+    position: relative;
+  }
+  .remove-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: #e53935;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 2px 8px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  button.add-btn {
+    margin-top: 10px;
+    background: #1976d2;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  button.add-btn:hover { background: #155a9c; }
+  .actions { margin-top: 20px; display: flex; gap: 10px; }
+  .actions button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  #saveBtn { background: #2e7d32; color: white; }
+  #clearBtn { background: #757575; color: white; }
+
+  /* Preview styling */
+  #preview h2 { margin-bottom: 0; }
+  #preview .section-title {
+    margin-top: 16px;
+    border-bottom: 2px solid #1976d2;
+    padding-bottom: 4px;
+    color: #1976d2;
+  }
+  #preview .item { margin: 6px 0; }
+  .placeholder { color: #999; font-style: italic; }
+</style>
+</head>
+<body>
+
+<h1>Dynamic Resume Builder</h1>
+
+<div class="container">
+
+  <!-- LEFT: FORM -->
+  <div class="form-panel">
+    <h2>Your Details</h2>
+    <form id="resumeForm" novalidate>
+      <label for="name">Full Name *</label>
+      <input type="text" id="name" placeholder="e.g. Priya Sharma">
+      <div class="error-msg" id="nameError"></div>
+
+      <label for="email">Email *</label>
+      <input type="email" id="email" placeholder="e.g. priya@example.com">
+      <div class="error-msg" id="emailError"></div>
+
+      <h3>Experience</h3>
+      <div id="experienceContainer"></div>
+      <button type="button" class="add-btn" id="addExperienceBtn">+ Add Experience</button>
+
+      <h3>Skills</h3>
+      <div id="skillsContainer"></div>
+      <button type="button" class="add-btn" id="addSkillBtn">+ Add Skill</button>
+
+      <div class="actions">
+        <button type="button" id="saveBtn">Save Resume</button>
+        <button type="button" id="clearBtn">Clear All</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- RIGHT: LIVE PREVIEW -->
+  <div class="preview-panel">
+    <h2>Live Preview</h2>
+    <div id="preview">
+      <p class="placeholder">Start filling the form to see your resume preview here...</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ---------- STATE ---------- */
+// Single source of truth for the resume data.
+let resumeData = {
+  name: "",
+  email: "",
+  experience: [],   // each: { id, title, company }
+  skills: []         // each: { id, name }
+};
+
+let idCounter = 0;
+function newId() {
+  idCounter += 1;
+  return "id_" + idCounter;
+}
+
+/* ---------- ELEMENT REFERENCES ---------- */
+const nameInput = document.getElementById("name");
+const emailInput = document.getElementById("email");
+const experienceContainer = document.getElementById("experienceContainer");
+const skillsContainer = document.getElementById("skillsContainer");
+const preview = document.getElementById("preview");
+
+/* ---------- ADD EXPERIENCE ENTRY (DOM manipulation) ---------- */
+document.getElementById("addExperienceBtn").addEventListener("click", () => {
+  const entry = { id: newId(), title: "", company: "" };
+  resumeData.experience.push(entry);
+  renderExperienceInputs();
+});
+
+document.getElementById("addSkillBtn").addEventListener("click", () => {
+  const entry = { id: newId(), name: "" };
+  resumeData.skills.push(entry);
+  renderSkillInputs();
+});
+
+/* Render the experience input blocks based on resumeData.experience */
+function renderExperienceInputs() {
+  experienceContainer.innerHTML = ""; // clear and rebuild
+  resumeData.experience.forEach(exp => {
+    const block = document.createElement("div");
+    block.className = "entry-block";
+    block.innerHTML = `
+      <button type="button" class="remove-btn" data-id="${exp.id}" data-type="experience">x</button>
+      <label>Job Title *</label>
+      <input type="text" data-field="title" data-id="${exp.id}" value="${exp.title}" placeholder="e.g. Frontend Developer">
+      <label>Company *</label>
+      <input type="text" data-field="company" data-id="${exp.id}" value="${exp.company}" placeholder="e.g. Unlox Academy">
+    `;
+    experienceContainer.appendChild(block);
+  });
+}
+
+function renderSkillInputs() {
+  skillsContainer.innerHTML = "";
+  resumeData.skills.forEach(skill => {
+    const block = document.createElement("div");
+    block.className = "entry-block";
+    block.innerHTML = `
+      <button type="button" class="remove-btn" data-id="${skill.id}" data-type="skill">x</button>
+      <label>Skill *</label>
+      <input type="text" data-field="name" data-id="${skill.id}" value="${skill.name}" placeholder="e.g. JavaScript">
+    `;
+    skillsContainer.appendChild(block);
+  });
+}
+
+/* ---------- EVENT DELEGATION ---------- */
+// Listen on the whole form for typing + remove clicks instead of
+// attaching listeners to every single input (cleaner & works for dynamic elements).
+document.getElementById("resumeForm").addEventListener("input", (e) => {
+  const id = e.target.dataset.id;
+  const field = e.target.dataset.field;
+
+  if (e.target.id === "name") {
+    resumeData.name = e.target.value;
+  } else if (e.target.id === "email") {
+    resumeData.email = e.target.value;
+  } else if (field && id) {
+    // find matching experience or skill entry and update it
+    const exp = resumeData.experience.find(x => x.id === id);
+    if (exp) exp[field] = e.target.value;
+
+    const skill = resumeData.skills.find(x => x.id === id);
+    if (skill) skill[field] = e.target.value;
+  }
+
+  renderPreview();
+});
+
+document.getElementById("resumeForm").addEventListener("click", (e) => {
+  if (e.target.classList.contains("remove-btn")) {
+    const id = e.target.dataset.id;
+    const type = e.target.dataset.type;
+    if (type === "experience") {
+      resumeData.experience = resumeData.experience.filter(x => x.id !== id);
+      renderExperienceInputs();
+    } else if (type === "skill") {
+      resumeData.skills = resumeData.skills.filter(x => x.id !== id);
+      renderSkillInputs();
+    }
+    renderPreview();
+  }
+});
+
+/* ---------- VALIDATION ---------- */
+function validate() {
+  let valid = true;
+
+  // reset previous error states
+  nameInput.classList.remove("error");
+  emailInput.classList.remove("error");
+  document.getElementById("nameError").textContent = "";
+  document.getElementById("emailError").textContent = "";
+
+  if (!resumeData.name.trim()) {
+    nameInput.classList.add("error");
+    document.getElementById("nameError").textContent = "Name is required.";
+    valid = false;
+  }
+
+  if (!resumeData.email.trim()) {
+    emailInput.classList.add("error");
+    document.getElementById("emailError").textContent = "Email is required.";
+    valid = false;
+  } else if (!/^\S+@\S+\.\S+$/.test(resumeData.email)) {
+    emailInput.classList.add("error");
+    document.getElementById("emailError").textContent = "Enter a valid email.";
+    valid = false;
+  }
+
+  resumeData.experience.forEach(exp => {
+    if (!exp.title.trim() || !exp.company.trim()) valid = false;
+  });
+
+  resumeData.skills.forEach(skill => {
+    if (!skill.name.trim()) valid = false;
+  });
+
+  return valid;
+}
+
+/* ---------- LIVE PREVIEW RENDERING ---------- */
+function renderPreview() {
+  const hasContent = resumeData.name || resumeData.email ||
+                      resumeData.experience.length || resumeData.skills.length;
+
+  if (!hasContent) {
+    preview.innerHTML = `<p class="placeholder">Start filling the form to see your resume preview here...</p>`;
+    return;
+  }
+
+  let html = `<h2>${escapeHTML(resumeData.name) || "Your Name"}</h2>`;
+  if (resumeData.email) html += `<p>${escapeHTML(resumeData.email)}</p>`;
+
+  if (resumeData.experience.length) {
+    html += `<div class="section-title">Experience</div>`;
+    resumeData.experience.forEach(exp => {
+      if (exp.title || exp.company) {
+        html += `<div class="item"><strong>${escapeHTML(exp.title)}</strong> — ${escapeHTML(exp.company)}</div>`;
+      }
+    });
+  }
+
+  if (resumeData.skills.length) {
+    html += `<div class="section-title">Skills</div>`;
+    const skillNames = resumeData.skills.map(s => escapeHTML(s.name)).filter(Boolean).join(", ");
+    html += `<div class="item">${skillNames}</div>`;
+  }
+
+  preview.innerHTML = html;
+}
+
+// simple helper to avoid raw HTML injection in preview
+function escapeHTML(str) {
+  const div = document.createElement("div");
+  div.textContent = str || "";
+  return div.innerHTML;
+}
+
+/* ---------- LOCALSTORAGE PERSISTENCE ---------- */
+const STORAGE_KEY = "dynamicResumeData";
+
+document.getElementById("saveBtn").addEventListener("click", () => {
+  if (!validate()) {
+    alert("Please fill all required fields correctly before saving.");
+    return;
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(resumeData));
+  alert("Resume saved! Reload the page and it will still be here.");
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  if (confirm("This will clear all data. Continue?")) {
+    localStorage.removeItem(STORAGE_KEY);
+    resumeData = { name: "", email: "", experience: [], skills: [] };
+    nameInput.value = "";
+    emailInput.value = "";
+    renderExperienceInputs();
+    renderSkillInputs();
+    renderPreview();
+  }
+});
+
+function loadFromStorage() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (!saved) return;
+  try {
+    resumeData = JSON.parse(saved);
+    // make sure idCounter doesn't collide with restored ids
+    idCounter = resumeData.experience.length + resumeData.skills.length + 100;
+    nameInput.value = resumeData.name || "";
+    emailInput.value = resumeData.email || "";
+    renderExperienceInputs();
+    renderSkillInputs();
+    renderPreview();
+  } catch (e) {
+    console.error("Failed to load saved resume:", e);
+  }
+}
+
+/* ---------- INIT ---------- */
+loadFromStorage();
+</script>
+
+</body>
+</html>
